@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Content Packages Dashboard</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f172a;color:#e2e8f0}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding-bottom:20px;border-bottom:1px solid #1e293b}
+.header h1{font-size:24px;color:#f8fafc}
+.section{background:#1e293b;border-radius:12px;padding:24px;margin-bottom:20px}
+.section h2{font-size:18px;margin-bottom:16px;color:#f1f5f9}
+.form-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.form-group{flex:1;min-width:200px}
+.form-group label{display:block;font-size:13px;color:#94a3b8;margin-bottom:6px}
+.form-group input,.form-group select{width:100%;padding:10px 14px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px}
+.btn{padding:10px 20px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer}
+.btn-primary{background:#3b82f6;color:white}
+.btn-secondary{background:#334155;color:#e2e8f0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #334155;font-size:14px}
+th{color:#94a3b8;font-weight:500;font-size:12px;text-transform:uppercase}
+tr:hover{background:#0f172a}
+.badge{padding:4px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-draft{background:#451a03;color:#fbbf24}
+.badge-scheduled{background:#064e3b;color:#34d399}
+.empty{text-align:center;padding:60px;color:#64748b}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback}=React;
+const API=window.location.origin.replace(':8094',':8093');
+function App(){
+  const[clients,setClients]=useState([]);
+  const[form,setForm]=useState({name:'',niche:'',tone:'professional'});
+  const load=useCallback(async()=>{
+    try{const r=await fetch(`${API}/clients`);const d=await r.json();setClients(d.clients||[])}catch(e){}
+  },[]);
+  useEffect(()=>{load();const i=setInterval(load,10000);return()=>clearInterval(i)},[load]);
+  const addClient=async()=>{
+    if(!form.name.trim())return;
+    await fetch(`${API}/clients`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+    setForm({...form,name:''});setTimeout(load,1000);
+  };
+  const generate=async(cid)=>{
+    await fetch(`${API}/clients/${cid}/generate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:cid,posts_per_week:5})});
+    alert('Content generated!');
+  };
+  return(
+    <div className="container">
+      <div className="header"><h1>✍️ Content Packages</h1></div>
+      <div className="section">
+        <h2>Add Client</h2>
+        <div className="form-row">
+          <div className="form-group"><label>Business Name</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></div>
+          <div className="form-group"><label>Niche</label><input value={form.niche} onChange={e=>setForm({...form,niche:e.target.value})} placeholder="e.g., restaurant, clinic"/></div>
+          <div className="form-group"><label>Tone</label><select value={form.tone} onChange={e=>setForm({...form,tone:e.target.value})}><option>professional</option><option>casual</option><option>friendly</option></select></div>
+        </div>
+        <button className="btn btn-primary" onClick={addClient}>Add Client</button>
+      </div>
+      <div className="section">
+        <h2>Clients {clients.length>0&&`(${clients.length})`}</h2>
+        {clients.length===0?<div className="empty">No clients yet</div>:
+        <table>
+          <thead><tr><th>Name</th><th>Niche</th><th>Platforms</th><th>Created</th><th>Actions</th></tr></thead>
+          <tbody>
+            {clients.map(c=>(
+              <tr key={c.id}>
+                <td><strong>{c.name}</strong></td>
+                <td>{c.niche}</td>
+                <td>{c.platforms}</td>
+                <td>{new Date(c.created_at).toLocaleDateString()}</td>
+                <td><button className="btn btn-primary" onClick={()=>generate(c.id)}>Generate Month</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>}
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
