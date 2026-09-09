@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   content-packages-api:
     build:
@@ -13,6 +11,11 @@ services:
     volumes:
       - ./data:/app/data
     restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
